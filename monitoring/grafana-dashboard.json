@@ -1,0 +1,91 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Redis Queue Depth (leo_burst_queue)",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "redis_queue_depth", "legendFormat": "Queue Depth" }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" } }, "overrides": [] }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Active Worker Replicas",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "expr": "active_worker_replicas", "legendFormat": "Replicas" }],
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "max": 5 }, "overrides": [] }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Bursts Ingested Total",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "expr": "bursts_ingested_total", "legendFormat": "Ingested" }],
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Worker Cold-Start Latency (s)",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "expr": "avg(worker_cold_start_seconds)", "legendFormat": "T_cold" }],
+      "fieldConfig": { "defaults": { "unit": "s", "decimals": 3 }, "overrides": [] }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Queue Depth vs Active Worker Replicas (0 -> N -> 0)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "targets": [
+        { "expr": "redis_queue_depth", "legendFormat": "leo_burst_queue" },
+        { "expr": "active_worker_replicas", "legendFormat": "worker_replicas" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "ONNX Runtime Inference Latency (p50 / p95 / p99 ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(inference_latency_ms_bucket[1m])) by (le))", "legendFormat": "p50" },
+        { "expr": "histogram_quantile(0.95, sum(rate(inference_latency_ms_bucket[1m])) by (le))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum(rate(inference_latency_ms_bucket[1m])) by (le))", "legendFormat": "p99" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "End-to-End Burst Latency (p50 / p95 / p99 ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(e2e_latency_ms_bucket[1m])) by (le))", "legendFormat": "p50" },
+        { "expr": "histogram_quantile(0.95, sum(rate(e2e_latency_ms_bucket[1m])) by (le))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum(rate(e2e_latency_ms_bucket[1m])) by (le))", "legendFormat": "p99" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Predicted Modulation Distribution Rate",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "targets": [
+        { "expr": "sum by (modulation) (rate(predicted_modulation_total[1m]))", "legendFormat": "{{modulation}}" }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["leo-satellite", "onnx", "keda", "ccsds"],
+  "time": { "from": "now-15m", "to": "now" },
+  "timezone": "utc",
+  "title": "LEO Satellite Pass & Burst RF Inference Telemetry",
+  "uid": "leo-burst-rf-v1",
+  "version": 1
+}

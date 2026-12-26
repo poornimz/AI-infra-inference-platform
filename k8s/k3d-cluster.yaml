@@ -1,0 +1,19 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: leo-burst-rf
+servers: 1
+agents: 2
+ports:
+  - port: 8000:30080
+    nodeFilters:
+      - loadbalancer
+  - port: 8501:30501
+    nodeFilters:
+      - loadbalancer
+options:
+  k3s:
+    extraArgs:
+      - arg: --disable=traefik
+        nodeFilters:
+          - server:0

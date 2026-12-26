@@ -1,0 +1,91 @@
+services:
+  redis:
+    image: redis:7.2-alpine
+    container_name: leo-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: leo-gateway
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      BURST_QUEUE_KEY: leo_burst_queue
+      RESULTS_LIST_KEY: leo_processed_results
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      BURST_QUEUE_KEY: leo_burst_queue
+      RESULTS_LIST_KEY: leo_processed_results
+      ONNX_MODEL_PATH: /app/worker/rf_classifier.onnx
+      WORKER_METRICS_PORT: "9100"
+      ORT_INTRA_THREADS: "1"
+    expose:
+      - "9100"
+    depends_on:
+      redis:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    container_name: leo-dashboard
+    environment:
+      GATEWAY_URL: http://gateway:8000
+      ONNX_MODEL_PATH: /app/worker/rf_classifier.onnx
+    ports:
+      - "8501:8501"
+    depends_on:
+      gateway:
+        condition: service_started
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: leo-prometheus
+    volumes:
+      - ./monitoring/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - gateway
+      - worker
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.2
+    container_name: leo-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/leo-burst-rf.json:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped

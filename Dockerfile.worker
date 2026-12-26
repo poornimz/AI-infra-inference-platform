@@ -1,0 +1,23 @@
+# Ultra-fast cold-start ONNX Runtime inference worker (no PyTorch dependency at runtime)
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    ORT_INTRA_THREADS=1 \
+    OMP_NUM_THREADS=1
+
+WORKDIR /app
+
+COPY worker/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY common/ ./common/
+COPY worker/ ./worker/
+
+# Ensure model exists at build time
+RUN test -f /app/worker/rf_classifier.onnx
+
+EXPOSE 9100
+
+CMD ["python", "worker/inference_worker.py"]

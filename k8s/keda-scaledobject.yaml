@@ -1,0 +1,41 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: leo-rf-worker-scaler
+  namespace: leo-rf
+  labels:
+    app: rf-inference-worker
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: rf-inference-worker
+  pollingInterval: 5
+  cooldownPeriod: 30
+  idleReplicaCount: 0
+  minReplicaCount: 0
+  maxReplicaCount: 5
+  advanced:
+    restoreToOriginalReplicaCount: false
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies:
+            - type: Pods
+              value: 2
+              periodSeconds: 10
+        scaleDown:
+          stabilizationWindowSeconds: 30
+          policies:
+            - type: Percent
+              value: 100
+              periodSeconds: 15
+  triggers:
+    - type: redis
+      metadata:
+        address: redis.leo-rf.svc.cluster.local:6379
+        listName: leo_burst_queue
+        listLength: "10"
+        activationListLength: "0"
+        databaseIndex: "0"
